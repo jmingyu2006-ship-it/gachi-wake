@@ -236,7 +236,8 @@ test('설정 변경: 목표를 바꾸면 오늘부터 다시 계산되고, 기�
   await page.getByText('저장했어요.').waitFor();
   await page.reload();
   await page.getByRole('button', { name: '설정 열기' }).click();
-  await page.getByRole('button', { name: /목표 계획.*최종 07:30/ }).waitFor();   // 바뀐 목표가 저장됨
+  await page.getByRole('button', { name: /목표 계획.*07:30/ }).waitFor();   // 바뀐 목표가 저장됨
+  await page.getByRole('button', { name: /내 기록 관리/ }).click();
   await page.getByRole('button', { name: '기록 모두 지우기' }).click();
   await page.getByRole('button', { name: '한 번 더 누르면 모든 기록이 지워져요' }).click();
   await page.getByRole('button', { name: '하루 시작', exact: true }).waitFor();

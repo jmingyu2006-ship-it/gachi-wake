@@ -108,6 +108,7 @@ test('기록 이미지(1080×1920)와 엑셀용 CSV 내보내기', async () => {
   fs.copyFileSync(await img.path(), path.join(SHOTS, 'care-share-card.png'));
   await page.getByRole('button', { name: '닫기' }).click();
   await page.getByRole('button', { name: '설정 열기' }).click();
+  await page.getByRole('button', { name: /내 기록 관리/ }).click();
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '기록 내보내기 (엑셀·CSV)' }).click()]);
   const body = await readDownload(csv);
   assert.equal(body.charCodeAt(0), 0xFEFF, '엑셀 한글 깨짐 방지');

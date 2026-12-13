@@ -94,6 +94,7 @@ test('실제 날씨: 설정에서 서울을 고르면 비 오는 날 하늘이 "
   await page.getByText('실제 날씨를 켜면 만날 수 있어요', { exact: false }).waitFor();
   await page.getByRole('button', { name: '오늘' }).click();
   await page.getByRole('button', { name: '설정 열기' }).click();
+  await page.getByRole('button', { name: /실제 날씨로 하늘/ }).click();
   await page.getByLabel(/하루를 시작한 순간의 날씨/).check();
   await page.getByLabel('지역').selectOption('서울');
   await page.getByText('지금 서울 7° · 비').waitFor();
@@ -112,6 +113,7 @@ test('실제 날씨: 설정에서 서울을 고르면 비 오는 날 하늘이 "
   assert.equal(rec.wx, 63); assert.equal(rec.tc, 7);
   // 현재 위치(대략)
   await page.getByRole('button', { name: '설정 열기' }).click();
+  await page.getByRole('button', { name: /실제 날씨로 하늘.*서울/ }).click();
   await page.getByLabel('지역').selectOption('__here');
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('gachi-v2-weather')) || {}).name === '현재 위치');
   const w = await page.evaluate(() => JSON.parse(localStorage.getItem('gachi-v2-weather')));

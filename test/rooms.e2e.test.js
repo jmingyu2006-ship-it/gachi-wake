@@ -488,6 +488,7 @@ test('계정: 한 기기에서 가입 → 다른 기기에서 로그인하면 �
   await a.getByRole('button', { name: '닫기' }).click();
   // 가입 (오류 먼저)
   await a.getByRole('button', { name: '설정 열기' }).click();
+  await a.getByRole('button', { name: /계정 만들기/ }).click();
   await a.getByRole('button', { name: '가입하기' }).click();
   await a.getByLabel(/^아이디/).fill('ab');
   await a.getByLabel('비밀번호 (8자 이상)').fill('pass1234');
@@ -532,7 +533,7 @@ test('계정: 한 기기에서 가입 → 다른 기기에서 로그인하면 �
   await b.getByText('1 / 66', { exact: true }).waitFor();
   // 로그아웃 → 처음 화면
   await b.getByRole('button', { name: '설정 열기' }).click();
-  await b.getByText('@minkyu_01').waitFor();
+  await b.getByRole('button', { name: /계정.*@minkyu_01/ }).click();
   await b.getByRole('button', { name: '로그아웃' }).click();
   await b.getByRole('button', { name: '한 번 더 누르면 로그아웃' }).click();
   await b.waitForLoadState('load');
@@ -703,7 +704,7 @@ test('도움: 친구 신고(운영자에게만), 의견 보내기, 서버의 내
   await fr.getByRole('button', { name: '신고 보내기' }).click();
   await fr.getByText('신고를 보냈어요. 확인해 볼게요.').waitFor();
   const rp = srv.st.reports.find(r => r.p_kind === 'report');
-  assert.equal(rp.target_name, '민규'); assert.equal(rp.p_reason, '부적절한 이름'); assert.equal(rp.p_room, code); assert.match(rp.p_meta, /^v0\.14\.0 · web · /);
+  assert.equal(rp.target_name, '민규'); assert.equal(rp.p_reason, '부적절한 이름'); assert.equal(rp.p_room, code); assert.match(rp.p_meta, /^v0\.14\.1 · web · /);
   // 내 프로필에는 신고 버튼 없음
   await unit(fr, '민수').click();
   assert.equal(await fr.locator('#sheetBody').getByRole('button', { name: '신고하기' }).count(), 0);
@@ -720,6 +721,7 @@ test('도움: 친구 신고(운영자에게만), 의견 보내기, 서버의 내
   assert.equal(srv.st.reports.find(r => r.p_kind === 'feedback').p_body, '알림 기능이 있으면 좋겠어요');
   // 친구: 서버의 내 기록 지우기 → 방에서 나감
   await fr.getByRole('button', { name: '설정 열기' }).click();
+  await fr.getByRole('button', { name: /내 기록 관리/ }).click();
   await fr.getByRole('button', { name: '서버에 있는 내 기록 지우기' }).click();
   await fr.getByRole('button', { name: '한 번 더 누르면 서버의 내 기록을 지워요' }).click();
   await fr.getByText('서버에 있는 내 기록을 지웠어요. 방에서도 모두 나갔어요.').waitFor();
@@ -739,6 +741,7 @@ test('복구 코드: 가입 때 한 번 보여주고, 다른 기기에서 비밀
   await a.clock.runFor(1600);
   await featuresReady(a);
   await a.getByRole('button', { name: '설정 열기' }).click();
+  await a.getByRole('button', { name: /계정 만들기/ }).click();
   await a.getByRole('button', { name: '가입하기' }).click();
   await a.getByLabel(/^아이디/).fill('minkyu_01');
   await a.getByLabel('비밀번호 (8자 이상)').fill('pass1234');
@@ -781,8 +784,10 @@ test('서버에 새 기능이 아직 없으면 버튼이 숨고, 화면 오류�
   await onboard(p);
   await p.clock.runFor(1000);
   await p.getByRole('button', { name: '설정 열기' }).click();
-  await p.getByRole('button', { name: '기록 내보내기 (엑셀·CSV)' }).waitFor();
+  await p.getByRole('button', { name: /내 기록 관리/ }).waitFor();
   assert.equal(await p.getByRole('button', { name: '의견·문의 보내기' }).count(), 0);
+  await p.getByRole('button', { name: /내 기록 관리/ }).click();
+  await p.getByRole('button', { name: '기록 내보내기 (엑셀·CSV)' }).waitFor();
   assert.equal(await p.getByRole('button', { name: '서버에 있는 내 기록 지우기' }).count(), 0);
   await p.context().close();
 
@@ -797,7 +802,7 @@ test('서버에 새 기능이 아직 없으면 버튼이 숨고, 화면 오류�
   await new Promise(r => setTimeout(r, 300));
   const errs = on.st.reports.filter(r => r.p_kind === 'error');
   assert.deepEqual(errs.map(e => e.p_body), ['boom-0', 'boom-1', 'boom-2']);
-  assert.match(errs[0].p_meta, /v0\.14\.0/);
+  assert.match(errs[0].p_meta, /v0\.14\.1/);
   await q.context().close();
 });
 

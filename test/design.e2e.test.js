@@ -198,3 +198,28 @@ test('v0.12: 바로 앞에 일어난 사람 말풍선 + 목표 ±15분 인원 (�
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
+
+test('v0.14.1 설정: 한 줄씩 묶음, 자세한 건 안쪽 화면 + ‹ 설정으로 돌아오기', async () => {
+  const page = await open('2026-11-08T07:42:00', { seed: { settings: SET(), days: DAYS } });
+  await page.getByRole('button', { name: '설정 열기' }).click();
+  await page.waitForTimeout(300); await shot(page, 'settings-v141');
+  const sheet = page.locator('#sheetBody');
+  for (const t of ['내일 아침', '목표 계획', '불 켤 때 효과음', '실제 날씨로 하늘', '기록 도움말', '내 기록 관리']) await sheet.getByText(t, { exact: true }).waitFor();
+  assert.equal(await sheet.locator('button.danger').count(), 0, '지우기 버튼은 첫 화면에 없음');
+  assert.equal(await sheet.locator('details').count(), 0);
+  await page.getByRole('button', { name: /실제 날씨로 하늘/ }).click();
+  await page.getByLabel(/하루를 시작한 순간의 날씨/).check();
+  await page.getByLabel('지역').selectOption('서울');
+  await page.getByRole('button', { name: '‹ 설정' }).click();
+  await page.getByRole('button', { name: /실제 날씨로 하늘.*서울/ }).waitFor();
+  await page.getByRole('button', { name: /내 기록 관리/ }).click();
+  await page.waitForTimeout(200); await shot(page, 'settings-data');
+  await page.getByRole('button', { name: '이 기기의 기록 모두 지우기' }).waitFor();
+  await page.getByRole('button', { name: '‹ 설정' }).click();
+  await page.getByRole('button', { name: /내일 아침/ }).click();
+  await page.getByRole('heading', { name: '내일 아침' }).waitFor();
+  await page.getByRole('button', { name: '‹ 설정' }).click();
+  await page.getByRole('heading', { name: '설정' }).waitFor();
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});

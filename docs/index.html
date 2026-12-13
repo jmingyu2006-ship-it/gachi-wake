@@ -557,6 +557,13 @@
   .goal-step button { width: 44px; height: 40px; border: none; border-radius: 10px; background: #2F3953; color: var(--ink); font-size: 20px; font-weight: 600; }
   .goal-step button[disabled] { opacity: .35; }
   .leave-link { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 16px; border: none; background: none; color: var(--late); font-size: 14px; font-weight: 600; }
+  .set-group { background: var(--surface2); border-radius: 16px; padding: 0 16px; }
+  .set-group .rowi { min-height: 54px; padding: 10px 0; }
+  .set-group .rowi .v { font-weight: 600; font-size: 15px; }
+  .set-group .rowi .r { max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+  .sheet h2 + .set-group { margin-top: 14px; }
+  .back-btn { display: inline-flex; align-items: center; min-height: 40px; margin: -6px 0 4px -4px; padding: 0 6px; border: none; background: none; color: var(--lit); font-size: 15px; font-weight: 600; }
+  .help-list ul { margin: 0; padding-left: 18px; line-height: 1.6; } .help-list li + li { margin-top: 8px; }
   .sky-hero { height: 120px; border-radius: 16px; margin: 4px 0 14px; }
   .time-btn { display: block; width: 100%; background: none; border: none; color: inherit; padding: 0; cursor: text; -webkit-tap-highlight-color: transparent; }
   .time-btn:focus-visible { outline: 3px solid var(--lit); outline-offset: 4px; border-radius: 14px; }
@@ -1475,7 +1482,7 @@
     crowd: null, crowdDay: null, serverOk: null, clearArmed: false, saving: Promise.resolve(), ob: null, edit: null,
     rooms: [], view: 'all', roomData: {}, roomSeen: {}, cheers: {}, nick: '', invite: null, leaveArmed: false, account: null, features: []
   };
-  var APP_VERSION = 'v0.14.0';
+  var APP_VERSION = 'v0.14.1';
   function has(f) { return state.features.indexOf(f) >= 0; }
 
   // ---------- 기기 저장 ----------
@@ -2129,7 +2136,7 @@
 
   function weatherSectionHtml() {
     var w = Local.get(K.weather) || {};
-    return '<label class="check"><input type="checkbox" id="wxOn"' + (w.on ? ' checked' : '') + '> <span>하루를 시작한 순간의 날씨가 오늘 하늘에 반영돼요 (비·눈·안개·천둥)</span></label>' +
+    return '<div class="rows set-group" style="margin:14px 0"><div class="rowi" style="cursor:default"><label class="tx" for="wxOn"><span class="v">하루를 시작한 순간의 날씨가 오늘 하늘에 반영돼요</span><span class="k" style="margin:3px 0 0">비·눈·안개·천둥 하늘을 만날 수 있어요</span></label><span class="switch-t"><input type="checkbox" id="wxOn"' + (w.on ? ' checked' : '') + '><i></i></span></div></div>' +
       '<div class="field" id="wxPick"' + (w.on ? '' : ' hidden') + '><label for="wxCity">지역</label><select id="wxCity">' +
         '<option value="">지역을 골라 주세요</option>' + L.CITIES.map(function (c) { return '<option value="' + esc(c.name) + '"' + (w.name === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') +
         '<option value="__here"' + (w.name === '현재 위치' ? ' selected' : '') + '>현재 위치 (대략)</option></select></div>' +
@@ -3116,41 +3123,91 @@
     if (state.invite) openJoin(state.invite);
   });
 
+  // ---------- 설정: 한 줄씩, 자세한 건 안쪽 화면으로 ----------
+  function addBack() {
+    var el = document.getElementById('sheetBody');
+    if (el.querySelector('[data-back]')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'back-btn'; b.setAttribute('data-back', ''); b.innerHTML = '‹ 설정';
+    b.addEventListener('click', openSettings);
+    el.insertBefore(b, el.firstChild);
+  }
+  function goSub(fn) { return function () { fn(); addBack(); }; }
+  function subSheet(title, body) {
+    var el = document.getElementById('sheetBody');
+    el.innerHTML = '<h2 id="sheetTitle">' + title + '</h2>' + body + '<button type="button" class="close-btn" id="closeSheet">닫기</button>';
+    document.getElementById('sheet').hidden = false;
+    el.querySelector('#closeSheet').addEventListener('click', closeSheet);
+    addBack(); el.scrollTop = 0;
+    el.querySelector('h2').setAttribute('tabindex', '-1'); el.querySelector('h2').focus({ preventScroll: true });
+    return el;
+  }
   function openSettings() {
-    var s = state.settings, key = L.toDateKey(realNow()), alarm = alarmState(s);
+    var s = state.settings, key = L.toDateKey(realNow()), alarm = alarmState(s), w = Local.get(K.weather) || {};
     state.clearArmed = false;
     var el = document.getElementById('sheetBody');
+    var acc = !Server.on ? '' : (state.account
+      ? rowHtml('id="setAccount"', '계정', '@' + esc(state.account.username), '기록 보관 중')
+      : rowHtml('id="setAccount"', '계정 (선택)', '계정 만들기', '폰을 바꿔도 이어져요'));
     el.innerHTML = '<h2 id="sheetTitle">설정</h2>' +
-      '<div class="rows" style="margin-top:8px">' +
-        rowHtml('id="setMorning"', '내일 아침', '목표 <span class="num">' + L.formatMinute(L.planTargetFor(s, L.addDays(key, 1))) + '</span> · ' + daysText(s.days), alarm.on ? '알림 켜짐' : '알림 꺼짐') +
-        rowHtml('id="setPlan"', '목표 계획', '평소 <span class="num">' + L.formatMinute(s.baselineMin) + '</span> → 최종 <span class="num">' + L.formatMinute(s.targetMin) + '</span>', '') +
-        (ENV.framed ? '' : rowHtml('id="openInstall"', '홈 화면', ENV.standalone ? '홈 화면 앱으로 쓰는 중 ✓' : '홈 화면에 추가하기', '')) +
-        '<div class="rowi" style="cursor:default"><label class="tx" for="soundToggle"><span class="k">불 켤 때</span><span class="v">효과음 (작은 종소리)</span></label><span class="switch-t"><input type="checkbox" id="soundToggle"' + (soundOn() ? ' checked' : '') + '><i></i></span></div>' +
+      (acc ? '<div class="rows set-group">' + acc + '</div>' : '') +
+      '<div class="section-label">아침</div><div class="rows set-group">' +
+        rowHtml('id="setMorning"', '', '내일 아침', '<span class="num">' + L.formatMinute(L.planTargetFor(s, L.addDays(key, 1))) + '</span> · ' + daysText(s.days) + ' · ' + (alarm.on ? '알림 켬' : '알림 끔')) +
+        rowHtml('id="setPlan"', '', '목표 계획', '<span class="num">' + L.formatMinute(s.baselineMin) + ' → ' + L.formatMinute(s.targetMin) + '</span>') +
       '</div>' +
-      '<div class="section-label">실제 날씨로 하늘 보기</div>' + weatherSectionHtml() +
-      (Server.on ? accountSectionHtml() : '') +
-      '<div class="section-label">도움</div><div class="note"><details><summary>기록 도움말 · 왜 순위 대신 시각을 보나요?</summary><ul>' +
-        '<li>매일 비슷한 시각에 자고 일어나는 <b>규칙성</b>이 수면 시간보다 건강을 더 잘 예측했어요. (<a href="https://www.ukbiobank.ac.uk/publications/sleep-regularity-is-a-stronger-predictor-of-mortality-risk-than-sleep-duration-a-prospective-cohort-study/" target="_blank" rel="noopener">Windred 외, 2024</a>)</li>' +
-        '<li>대학생 연구에서 수면 시각이 들쭉날쭉할수록 성적이 낮았어요. (<a href="https://www.eurekalert.org/news-releases/628146" target="_blank" rel="noopener">Phillips 외, 2017</a>)</li>' +
-        '<li>평일과 주말의 차이(사회적 시차)는 수면의 질·기분과 관련 있어요. (<a href="https://pubmed.ncbi.nlm.nih.gov/16687322/" target="_blank" rel="noopener">Wittmann 외, 2006</a>)</li>' +
-        '<li>하루 빠진 건 습관 형성에 큰 영향이 없었어요. (<a href="https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit" target="_blank" rel="noopener">Lally 외, 2010</a>)</li>' +
-        '<li>목표 달성은 목표 30분 전부터 +15분까지예요. 보호권은 7일 기록마다 1개(최대 ' + L.MAX_SHIELDS + '개) 생기고, 하루 빠지면 연속 기록을 지켜 줘요.</li>' +
-        '</ul><p style="margin:10px 0 0">이 앱은 의료 기기가 아니에요. 잠드는 게 계속 어렵다면 전문가와 상담해 보세요.</p></details></div>' +
-      (has('report') ? '<button type="button" class="secondary" id="sendFeedback" style="width:100%;min-height:48px;margin-top:10px">의견·문의 보내기</button>' : '') +
-      '<div class="section-label">내 기록</div><button type="button" class="secondary" id="exportCsv" style="width:100%;min-height:48px">기록 내보내기 (엑셀·CSV)</button>' +
-      '<button type="button" class="danger" id="clearAll">이 기기의 기록 모두 지우기</button>' +
-      (has('erase') ? '<button type="button" class="danger" id="eraseServer">서버에 있는 내 기록 지우기</button><p class="hint-small">모든 방에서 나가고, 방 친구에게 보이던 기록과 전체 창문 기록을 지워요. 이 기기의 기록과 계정은 그대로예요.</p>' : '') +
-      '<p class="server-line">' + (Server.on ? '전체 창문에는 익명 기기 번호·날짜·시작 시각만 보내고, 다른 사람에겐 이름 없이 합계와 직전 한 사람의 시각만 보여요. 방에 들어가면 방에서 쓰는 이름과 시작 시각이 그 방 사람들에게만 보여요.' : '공유 서버 없이 예시 창문을 보여주는 버전이에요. 내 기록은 이 기기에만 저장돼요.') + '</p>' +
-      '<p class="legal-line">' + legalLinks() + (Server.on ? '<br>내 기기 번호 앞 8자리 <span class="code">' + esc(String(anonId).slice(0, 8)) + '</span> (문의할 때 알려 주세요)' : '') + ' · ' + APP_VERSION + '</p>' +
+      '<div class="section-label">꾸미기</div><div class="rows set-group">' +
+        '<div class="rowi" style="cursor:default"><label class="tx" for="soundToggle"><span class="v">불 켤 때 효과음</span></label><span class="switch-t"><input type="checkbox" id="soundToggle"' + (soundOn() ? ' checked' : '') + '><i></i></span></div>' +
+        rowHtml('id="setWeather"', '', '실제 날씨로 하늘', w.on ? esc(w.name || '지역을 골라 주세요') : '꺼짐') +
+        (ENV.framed || ENV.standalone ? '' : rowHtml('id="openInstall"', '', '홈 화면에 추가하기', '')) +
+      '</div>' +
+      '<div class="section-label">도움</div><div class="rows set-group">' +
+        rowHtml('id="setHelp"', '', '기록 도움말', '') +
+        (has('report') ? rowHtml('id="sendFeedback"', '', '의견·문의 보내기', '') : '') +
+        rowHtml('id="setData"', '', '내 기록 관리', '내보내기·지우기') +
+      '</div>' +
+      '<p class="legal-line">' + legalLinks() + (Server.on ? ' · 기기 번호 <span class="code">' + esc(String(anonId).slice(0, 8)) + '</span>' : '') + ' · ' + APP_VERSION + '</p>' +
       '<button type="button" class="close-btn" id="closeSheet">닫기</button>';
     document.getElementById('sheet').hidden = false;
-    el.querySelector('h2').setAttribute('tabindex', '-1'); el.querySelector('h2').focus();
-    el.querySelector('#setMorning').addEventListener('click', openMorning);
-    el.querySelector('#setPlan').addEventListener('click', openPlan);
-    if (el.querySelector('#openInstall')) el.querySelector('#openInstall').addEventListener('click', openInstall);
-    bindWeatherSection(el);
+    el.scrollTop = 0;
+    el.querySelector('h2').setAttribute('tabindex', '-1'); el.querySelector('h2').focus({ preventScroll: true });
+    var on = function (id, fn) { var b = el.querySelector('#' + id); if (b) b.addEventListener('click', fn); };
+    on('setAccount', openAccountSheet);
+    on('setMorning', goSub(openMorning));
+    on('setPlan', goSub(openPlan));
+    on('setWeather', openWeatherSheet);
+    on('openInstall', goSub(openInstall));
+    on('setHelp', openHelpSheet);
+    on('sendFeedback', goSub(openFeedback));
+    on('setData', openDataSheet);
     el.querySelector('#soundToggle').addEventListener('change', function (e) { Local.set(K.sound, !!e.target.checked); if (e.target.checked) { primeAudio(); chime(1, false); } });
-    if (el.querySelector('#sendFeedback')) el.querySelector('#sendFeedback').addEventListener('click', openFeedback);
+    el.querySelector('#closeSheet').addEventListener('click', closeSheet);
+  }
+  function openAccountSheet() {
+    var el = subSheet(state.account ? '계정' : '계정 만들기 (선택)', accountSectionHtml().replace(/<div class="section-label">[^<]*<\/div>/, ''));
+    bindAccountSection(el);
+  }
+  function openWeatherSheet() {
+    var el = subSheet('실제 날씨로 하늘', weatherSectionHtml());
+    bindWeatherSection(el);
+  }
+  function openHelpSheet() {
+    subSheet('기록 도움말', '<div class="note help-list"><ul>' +
+      '<li>목표 달성은 <b>목표 30분 전부터 +15분까지</b>예요. 그보다 많이 일찍 누르면 \'많이 일찍\'으로 따로 보여요.</li>' +
+      '<li>보호권은 7일 기록마다 1개(최대 ' + L.MAX_SHIELDS + '개) 생기고, 하루 빠지면 연속 기록을 지켜 줘요.</li>' +
+      '<li>매일 비슷한 시각에 자고 일어나는 <b>규칙성</b>이 수면 시간보다 건강을 더 잘 예측했어요. (<a href="https://www.ukbiobank.ac.uk/publications/sleep-regularity-is-a-stronger-predictor-of-mortality-risk-than-sleep-duration-a-prospective-cohort-study/" target="_blank" rel="noopener">Windred 외, 2024</a>)</li>' +
+      '<li>대학생 연구에서 수면 시각이 들쭉날쭉할수록 성적이 낮았어요. (<a href="https://www.eurekalert.org/news-releases/628146" target="_blank" rel="noopener">Phillips 외, 2017</a>)</li>' +
+      '<li>평일과 주말의 차이(사회적 시차)는 수면의 질·기분과 관련 있어요. (<a href="https://pubmed.ncbi.nlm.nih.gov/16687322/" target="_blank" rel="noopener">Wittmann 외, 2006</a>)</li>' +
+      '<li>하루 빠진 건 습관 형성에 큰 영향이 없었어요. (<a href="https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit" target="_blank" rel="noopener">Lally 외, 2010</a>)</li>' +
+      '</ul></div><p class="hint-small">이 앱은 의료 기기가 아니에요. 잠드는 게 계속 어렵다면 전문가와 상담해 보세요.</p>');
+  }
+  function openDataSheet() {
+    state.clearArmed = false;
+    var el = subSheet('내 기록 관리',
+      '<p class="lead">' + (Server.on ? '전체 창문에는 익명 기기 번호·날짜·시작 시각만 보내고, 다른 사람에겐 이름 없이 합계와 직전 한 사람의 시각만 보여요. 방에 들어가면 방에서 쓰는 이름과 시작 시각이 그 방 사람들에게만 보여요.' : '공유 서버 없이 예시 창문을 보여주는 버전이에요. 내 기록은 이 기기에만 저장돼요.') + '</p>' +
+      '<button type="button" class="secondary" id="exportCsv" style="width:100%;min-height:48px">기록 내보내기 (엑셀·CSV)</button>' +
+      '<div class="section-label">지우기</div>' +
+      '<button type="button" class="danger" id="clearAll">이 기기의 기록 모두 지우기</button>' +
+      (has('erase') ? '<button type="button" class="danger" id="eraseServer">서버에 있는 내 기록 지우기</button><p class="hint-small">모든 방에서 나가고, 방 친구에게 보이던 기록과 전체 창문 기록을 지워요. 이 기기의 기록과 계정은 그대로예요.</p>' : ''));
     if (el.querySelector('#eraseServer')) el.querySelector('#eraseServer').addEventListener('click', function (e) {
       var btn = e.currentTarget;
       if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = '한 번 더 누르면 서버의 내 기록을 지워요'; return; }
@@ -3164,7 +3221,7 @@
     });
     el.querySelector('#exportCsv').addEventListener('click', function () {
       if (!state.records.length) { toast('아직 내보낼 기록이 없어요.'); return; }
-      var f = new File([L.recordsCsv(state.records)], 'gachi-wake-records-' + L.toDateKey(realNow()) + '.csv', { type: 'text/csv;charset=utf-8' });
+      var f = new File([L.recordsCsv(state.records)], 'dayset-records-' + L.toDateKey(realNow()) + '.csv', { type: 'text/csv;charset=utf-8' });
       if (ENV.ios && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }
       var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
@@ -3176,8 +3233,6 @@
       if (Cloud.db) old.forEach(function (r) { Cloud.col().doc(r.id).delete().catch(function () {}); });
       closeSheet(); render(); toast('기록을 모두 지웠어요.');
     });
-    el.querySelector('#closeSheet').addEventListener('click', closeSheet);
-    bindAccountSection(el);
   }
   // 평소 시각·최종 목표·나이대 (단계 목표를 다시 계산)
   function openPlan() {
