@@ -1475,7 +1475,7 @@
     crowd: null, crowdDay: null, serverOk: null, clearArmed: false, saving: Promise.resolve(), ob: null, edit: null,
     rooms: [], view: 'all', roomData: {}, roomSeen: {}, cheers: {}, nick: '', invite: null, leaveArmed: false, account: null, features: []
   };
-  var APP_VERSION = 'v0.13.1';
+  var APP_VERSION = 'v0.14.0';
   function has(f) { return state.features.indexOf(f) >= 0; }
 
   // ---------- 기기 저장 ----------
@@ -2530,7 +2530,7 @@
       morning: !!push.morning, bedtime: !!push.bedtime };
     var el = document.getElementById('sheetBody');
     var alarmHtml = env === 'ok'
-      ? '<div class="rowi" style="cursor:default">' + BELL + '<label class="tx" for="mMorning"><span class="v" style="font-weight:600">아침 알림</span><span class="k" style="margin:3px 0 0">목표 시각에 · 이미 시작했으면 안 와요</span></label><span class="switch-t"><input type="checkbox" id="mMorning"' + (m.morning ? ' checked' : '') + '><i></i></span></div>' +
+      ? '<div class="rowi" style="cursor:default">' + BELL + '<label class="tx" for="mMorning"><span class="v" style="font-weight:600">아침 알림</span><span class="k" style="margin:3px 0 0">목표 시각에, 10분 뒤에도 꺼져 있으면 한 번 더</span></label><span class="switch-t"><input type="checkbox" id="mMorning"' + (m.morning ? ' checked' : '') + '><i></i></span></div>' +
         '<div class="rowi" style="cursor:default"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><label class="tx" for="mBed"><span class="v" style="font-weight:600">잘 시간 알림</span><span class="k" style="margin:3px 0 0">취침 권장 30분 전</span></label><span class="switch-t"><input type="checkbox" id="mBed"' + (m.bedtime ? ' checked' : '') + '><i></i></span></div>' +
         (push.endpoint ? '<div class="center"><button type="button" class="link-btn quiet" id="pushTest">테스트 알림 보내기</button></div>' : '')
       : (env === 'ios-browser' ? '<p class="hint-small">아이폰은 홈 화면에 추가한 앱에서 푸시 알림을 켤 수 있어요.</p>' : env === 'denied' ? '<p class="hint-small">알림이 꺼져 있어요. 휴대폰 설정에서 허용하면 여기서 켤 수 있어요.</p>' : '');
